@@ -7,9 +7,10 @@ import { WordReveal } from "../WordReveal";
 
 const HEART = "M50,86 C50,86 8,58 8,28 C8,14 19,4 32,4 C41,4 47,9 50,15 C53,9 59,4 68,4 C81,4 92,14 92,28 C92,58 50,86 50,86 Z";
 const hearts = [
-  { value: "01", small: ["Haldi &", "Sangeet"], day: "MON" },
-  { value: "02", small: ["The big", "'I do'"], day: "TUE" },
-  { value: "Feb", small: ["2027"], day: "’27" },
+  // inside each heart: only a number and one short word, so it always fits; the event goes underneath
+  { value: "01", small: ["Mon"], day: "Haldi & Sangeet" },
+  { value: "02", small: ["Tue"], day: "The big ‘I do’" },
+  { value: "Feb", small: ["2027"], day: "Save the date" },
 ];
 
 function heartPath(c: CanvasRenderingContext2D, w: number, h: number) {

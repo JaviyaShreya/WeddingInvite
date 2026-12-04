@@ -39,7 +39,7 @@ export function Guide() {
             <div>
               <span className="eyebrow start">Field notes</span>
               <h3 id="guideH">Baraat &amp; Shaadi <em>Survival Guide</em></h3>
-              <div className="meter-top"><span>Nayan's dance stamina vs. dessert hype</span><b>{full && shown === 100 ? "Maximum baraat" : `${shown}% ready`}</b></div>
+              <div className="meter-top"><span>Nayan's dance stamina vs. dessert hype</span><b>{shown}% ready</b></div>
               <div className="meter-track"><div className="meter-bar" style={{ width: `${level}%` }} /></div>
               <button
                 ref={btn}
@@ -53,7 +53,7 @@ export function Guide() {
                   burstAt(btn.current, full ? 110 : 28, full ? 1 : 0.7);
                 }}
               >
-                <PartyPopper aria-hidden />{full ? "Fully charged · dhol is ready" : "Boost the fun meter"}
+                <PartyPopper aria-hidden />{full ? "Dhol is ready!" : "Boost the fun meter"}
               </button>
             </div>
             <ul className="rules">

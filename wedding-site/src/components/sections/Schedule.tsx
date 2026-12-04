@@ -18,13 +18,12 @@ export function Schedule() {
   const [lit, setLit] = useState<boolean[]>(() => events.map(() => false));
 
   useEffect(() => {
-    // The ring travels down the line from event to event, in order: it rests on each
-    // event's dot, then glides to the next as you scroll. Its position eases toward the
-    // target every frame (frame-rate independent), and only transform is animated.
+    // The ring travels down the line from event to event, in order, and always comes to
+    // rest on a dot. Its position eases toward the target every frame (frame-rate
+    // independent), and only transform is animated.
     let raf = 0;
     let cur = Number.NaN;
     let last = 0;
-    const smooth = (t: number) => t * t * (3 - 2 * t);
     const frame = (now: number) => {
       raf = 0;
       const el = line.current;
@@ -36,18 +35,16 @@ export function Schedule() {
         const r = d.getBoundingClientRect();
         return r.top + r.height / 2 - top;
       });
+      // the ring only ever settles ON a dot: the target is the dot nearest the reading line,
+      // and the ring glides there (it passes between dots only while travelling)
       const anchor = window.innerHeight * 0.55 - top;
-      let target = ys[0];
-      if (anchor >= ys[ys.length - 1]) target = ys[ys.length - 1];
-      else if (anchor > ys[0]) {
-        const i = ys.findIndex((y, k) => anchor >= y && anchor < ys[k + 1]);
-        const t = (anchor - ys[i]) / (ys[i + 1] - ys[i]);
-        target = ys[i] + smooth(Math.min(1, Math.max(0, (t - 0.15) / 0.7))) * (ys[i + 1] - ys[i]);
-      }
+      let k = 0;
+      ys.forEach((y, i) => { if (Math.abs(anchor - y) < Math.abs(anchor - ys[k])) k = i; });
+      const target = ys[k];
       const dt = last ? Math.min(64, now - last) : 16;
       last = now;
       if (Number.isNaN(cur) || prefersReducedMotion()) cur = target;
-      else cur += (target - cur) * (1 - Math.pow(1 - 0.12, dt / 16.7));
+      else cur += (target - cur) * (1 - Math.pow(1 - 0.085, dt / 16.7));
       if (Math.abs(target - cur) < 0.3) cur = target;
       ring.style.transform = `translate3d(0, ${cur.toFixed(2)}px, 0)`;
       const next = ys.map((y) => y <= cur + 2);

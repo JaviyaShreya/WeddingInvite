@@ -61,7 +61,7 @@ export function Spray({ kind, seed, base, angle, len = 140, depth = 4, className
   return (
     <svg
       className={cn("spray", bloom && "bloom", className)}
-      style={style}
+      style={{ transformOrigin: `${(base[0] / 3).toFixed(1)}% ${(base[1] / 3).toFixed(1)}%`, animationDelay: `${-(seed % 6)}s`, ...style }}
       viewBox="0 0 300 300"
       aria-hidden
       data-observe={observe ? "" : undefined}
@@ -73,7 +73,7 @@ export function Spray({ kind, seed, base, angle, len = 140, depth = 4, className
           <stop offset="1" stopColor="#C98F33" />
         </radialGradient>
       </defs>
-      <g className="sway" style={{ transformOrigin: `${base[0]}px ${base[1]}px`, animationDelay: `${-(seed % 6)}s` }}>
+      <g>
         {stems.map((s, i) => (
           <path key={i} className="stem" d={s.d} pathLength={1} stroke={babys ? "#B8924A" : "#9A7433"} strokeWidth={s.w} strokeOpacity={0.85} />
         ))}

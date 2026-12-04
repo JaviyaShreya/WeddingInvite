@@ -3,7 +3,8 @@ import { Clock, Heart, Utensils, Frown, Music, IceCreamCone, Smile, Minus, Plus,
 import { store } from "@/lib/store";
 import { burstAt } from "@/lib/fx";
 import { cn, prefersReducedMotion } from "@/lib/utils";
-import { WaxSeal } from "../ornaments/Art";
+import { Logo } from "../ornaments/Logo";
+import { sendRsvp } from "@/lib/rsvp";
 import { WordReveal } from "../WordReveal";
 
 const reasons = [
@@ -31,8 +32,8 @@ function Chips({ items, value, onChange }: { items: typeof reasons; value: numbe
 }
 
 /**
- * RSVP form. It doesn't send anywhere yet: connect `onSubmit` to a form service
- * (Google Forms, Formspree, Sheets API…) before sending the link to guests.
+ * RSVP form. Replies are sent by lib/rsvp.ts to the endpoint in VITE_RSVP_ENDPOINT
+ * (a Google Sheet via Apps Script; see RSVP_SETUP.md).
  */
 export function Rsvp() {
   const [name, setName] = useState("");
@@ -46,19 +47,27 @@ export function Rsvp() {
   const card = useRef<HTMLDivElement>(null);
   const stamp = useRef<HTMLDivElement>(null);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) { setError((n) => n + 1); store.toast("Even dummy guests need a name!"); return; }
     setSending(true);
-    window.setTimeout(() => {
-      const first = name.trim().split(/\s+/)[0];
-      const regret = reason === 2;
-      setSent({ first, regret });
+    const started = Date.now();
+    try {
+      await sendRsvp({ name: name.trim(), attending: reasons[reason].label, vibe: vibes[vibe].label, plates: reason === 2 ? 0 : plates, message: wish.trim() });
+    } catch {
       setSending(false);
-      if (wish.trim()) store.addWish({ name: name.trim(), text: wish.trim(), isNew: true });
-      card.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
-      window.setTimeout(() => burstAt(stamp.current, 130, 1.05), 500);
-    }, 1100);
+      store.toast("Couldn't send your RSVP. Please check your connection and try again.");
+      return;
+    }
+    // keep the "sealing" moment for at least a beat, so it never flashes
+    await new Promise((r) => window.setTimeout(r, Math.max(0, 900 - (Date.now() - started))));
+    const first = name.trim().split(/\s+/)[0];
+    const regret = reason === 2;
+    setSent({ first, regret });
+    setSending(false);
+    if (wish.trim()) store.addWish({ name: name.trim(), text: wish.trim(), isNew: true });
+    card.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+    window.setTimeout(() => burstAt(stamp.current, 130, 1.05), 500);
   };
 
   return (
@@ -76,13 +85,15 @@ export function Rsvp() {
           {sent ? (
             <div className="rsvp-done" aria-live="polite">
               <div className="stamp" ref={stamp}>
-                <WaxSeal />
-                <svg viewBox="0 0 130 130" aria-hidden>
-                  <defs><path id="stampCircle" d="M65 65 m-56 0 a56 56 0 1 1 112 0 a56 56 0 1 1 -112 0" /></defs>
-                  <text fontFamily="Jost, sans-serif" fontSize="8.5" fontWeight="500" letterSpacing="3.4" fill="#8C6A2F">
-                    <textPath href="#stampCircle">CONFIRMED · NAYAN &amp; GOPI · 02 · 02 · 2027 ·</textPath>
+                <svg className="stamp-ring" viewBox="0 0 140 140" aria-hidden>
+                  <defs><path id="stampCircle" d="M70 70 m-58 0 a58 58 0 1 1 116 0 a58 58 0 1 1 -116 0" /></defs>
+                  <circle cx="70" cy="70" r="67" fill="none" stroke="#C9A35E" strokeWidth=".8" />
+                  <circle cx="70" cy="70" r="49" fill="none" stroke="#C9A35E" strokeWidth=".8" />
+                  <text fontFamily="Jost, sans-serif" fontSize="8.2" fontWeight="500" fill="#8C6A2F" textLength="362" lengthAdjust="spacing">
+                    <textPath href="#stampCircle" textLength="362" lengthAdjust="spacing">CONFIRMED · NAYAN &amp; GOPI · 02 · 02 · 2027 ·</textPath>
                   </text>
                 </svg>
+                <div className="stamp-core"><Logo title="" /></div>
               </div>
               <h3>{sent.regret ? `We'll miss you, ${sent.first}` : `Plate locked, ${sent.first}!`}</h3>
               <p style={{ animationDelay: ".35s" }}>{sent.regret ? "Your blessings have been delivered. We will save you a box of mithai anyway." : "Gopi has added you to the VIP dessert list."}</p>

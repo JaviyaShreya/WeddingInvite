@@ -12,6 +12,9 @@ let actx: AudioContext | null = null;
 let master: GainNode | null = null;
 let timer = 0;
 let step = 0;
+let nextAt = 0; // audio-clock time of the next note
+let resumeOnShow = false;
+const STEP = 0.33; // seconds per note
 let audioEl: HTMLAudioElement | null = null;
 let playing = false;
 const listeners = new Set<(on: boolean) => void>();
@@ -35,9 +38,7 @@ function pluck(f: number, t: number, vel: number, dur = 1.8) {
   o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
 }
 
-function tick() {
-  if (!actx) return;
-  const t = actx.currentTime + 0.06;
+function playStep(t: number) {
   const n = MELODY[step % MELODY.length];
   if (n) pluck(N[n], t, 0.15);
   if (step % 8 === 0) {
@@ -46,6 +47,19 @@ function tick() {
     pluck(b * 1.5, t + 0.02, 0.045, 3);
   }
   step++;
+}
+
+/**
+ * Look-ahead scheduler: notes are booked on the audio clock slightly ahead of time,
+ * so a busy main thread (animations, scrolling) can never make the melody stutter.
+ */
+function schedule() {
+  if (!actx) return;
+  if (nextAt < actx.currentTime) nextAt = actx.currentTime + 0.05;
+  while (nextAt < actx.currentTime + 0.6) {
+    playStep(nextAt);
+    nextAt += STEP;
+  }
 }
 
 export function musicOn() {
@@ -68,7 +82,9 @@ export function musicOn() {
     master!.gain.cancelScheduledValues(actx.currentTime);
     master!.gain.setTargetAtTime(0.9, actx.currentTime, 0.8);
     window.clearInterval(timer);
-    timer = window.setInterval(tick, 330);
+    nextAt = 0;
+    schedule();
+    timer = window.setInterval(schedule, 200);
   }
   playing = true;
   emit();
@@ -76,7 +92,20 @@ export function musicOn() {
 
 export function musicOff() {
   audioEl?.pause();
-  if (actx && master) { master.gain.setTargetAtTime(0, actx.currentTime, 0.3); window.clearInterval(timer); }
+  if (actx && master) {
+    master.gain.setTargetAtTime(0, actx.currentTime, 0.3);
+    window.clearInterval(timer);
+    const ctx = actx;
+    window.setTimeout(() => { if (!playing) ctx.suspend(); }, 1600); // let the fade finish, then sleep the audio engine
+  }
   playing = false;
   emit();
+}
+
+// pause while the tab is hidden (saves battery), resume when the guest returns
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && playing) { resumeOnShow = true; musicOff(); }
+    else if (!document.hidden && resumeOnShow) { resumeOnShow = false; musicOn(); }
+  });
 }

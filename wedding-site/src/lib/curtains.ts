@@ -274,7 +274,8 @@ export function createCurtains(canvas: HTMLCanvasElement): Curtains | null {
   let dpr = 1;
 
   const size = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const phone = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    dpr = Math.min(window.devicePixelRatio || 1, phone ? 1 : 1.5);
     const w = Math.round(window.innerWidth * dpr);
     const h = Math.round(window.innerHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -294,7 +295,11 @@ export function createCurtains(canvas: HTMLCanvasElement): Curtains | null {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    return exitP >= 1; // fully out of view: stop rendering
+    canvas.style.visibility = exitP >= 1 ? "hidden" : "";
+    // stop once the curtains have finished opening and settled (or are out of view);
+    // after that a frame is drawn only when scrolling moves them
+    const settled = t0 >= 0 && (now - t0) / 1000 > 2.9 + 0.6 + 1.6;
+    return exitP >= 1 || settled;
   };
   let playing = false;
   const loop = (now: number) => {
@@ -317,10 +322,10 @@ export function createCurtains(canvas: HTMLCanvasElement): Curtains | null {
     setExit(p) {
       const was = exitP;
       exitP = Math.min(1, Math.max(0, p));
-      if (exitP !== was && !raf) raf = requestAnimationFrame(loop); // resumes the gentle sway when scrolled back
+      if (exitP !== was && !raf) raf = requestAnimationFrame((now) => { raf = 0; draw(now); });
     },
     reset() {
-      cancelAnimationFrame(raf); raf = 0; t0 = -1; exitP = 0; playing = false;
+      cancelAnimationFrame(raf); raf = 0; t0 = -1; exitP = 0; playing = false; canvas.style.visibility = "";
       size(); draw(performance.now());
     },
     destroy() {

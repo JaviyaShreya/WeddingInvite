@@ -187,7 +187,9 @@ export const ArchScene = memo(function ArchScene({ wide = false }: { wide?: bool
   const bays = [cx - (hw + 325), cx - (hw + 695), cx + (hw + 325), cx + (hw + 695)];
 
   return (
-    <svg className="arch-scene" viewBox={`0 0 ${W} 1000`} preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <div className="arch-layers" aria-hidden>
+    {/* layer 1: the painted view (blurred, static: drawn once, moved only by the GPU) */}
+    <svg className="arch-scene arch-bg" viewBox={`0 0 ${W} 1000`} preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fbf4e6" /><stop offset=".45" stopColor="#f8ead0" /><stop offset=".72" stopColor="#f4e0b9" /><stop offset="1" stopColor="#efdcb6" />
@@ -257,13 +259,21 @@ export const ArchScene = memo(function ArchScene({ wide = false }: { wide?: bool
             <g transform={`translate(${x0 - 110} 0)`}><Trees side={1} /></g>
             <g transform={`translate(${x1 + 110} 0) scale(-1 1)`}><Trees side={-1} /></g>
           </g>
-          <rect className="mist" x={x0 - 70} y="636" width={2 * hw + 140} height="100" fill="url(#mist)" />
           <rect x={x0 - 20} y="722" width={2 * hw + 40} height="300" fill="url(#water)" />
           <g transform="translate(0 1444) scale(1 -1)" opacity=".3" filter="url(#softer)">
             <g transform={`translate(${x0 - 110} 0)`}><Trees side={1} /></g>
             <g transform={`translate(${x1 + 110} 0) scale(-1 1)`}><Trees side={-1} /></g>
           </g>
           <ellipse cx={cx} cy="740" rx={hw * 0.8} ry="12" fill="#fff8e8" opacity=".7" filter="url(#hazy)" />
+        </g>
+      </g>
+      <path d={OPEN} fill="none" stroke="rgb(120 90 40 / 0.22)" strokeWidth="6" filter="url(#hazy)" clipPath="url(#openClip)" />
+    </svg>
+    {/* layer 2: the moving bits (mist, glints, swans), kept apart so they never force the blur to redraw */}
+    <svg className="arch-scene arch-life" viewBox={`0 0 ${W} 1000`} preserveAspectRatio="xMidYMid slice">
+      <g clipPath="url(#openClip)">
+        <g className="life">
+          <rect className="mist" x={x0 - 70} y="636" width={2 * hw + 140} height="100" fill="url(#mist)" />
           {Array.from({ length: wide ? 20 : 14 }, (_, i) => {
             const x = x0 + 20 + grnd() * (2 * hw - 60);
             const y = 745 + grnd() * 230;
@@ -278,8 +288,10 @@ export const ArchScene = memo(function ArchScene({ wide = false }: { wide?: bool
           </g>
         </g>
       </g>
-      <path d={OPEN} fill="none" stroke="rgb(120 90 40 / 0.22)" strokeWidth="6" filter="url(#hazy)" clipPath="url(#openClip)" />
 
+    </svg>
+    {/* layer 3: carved stone and flowers */}
+    <svg className="arch-scene arch-fg" viewBox={`0 0 ${W} 1000`} preserveAspectRatio="xMidYMid slice">
       {/* carved stone */}
       <path d={`M-1800 -400 H2800 V1010 H-1800 Z ${OPEN}`} fillRule="evenodd" fill="url(#wall)" />
       <path d="M-1800 30 H2800 V54 H-1800 Z" fill="url(#stone)" stroke={GOLDLINE} strokeWidth=".8" />
@@ -345,5 +357,6 @@ export const ArchScene = memo(function ArchScene({ wide = false }: { wide?: bool
         <Cluster cx={x1 - 60} cy={990} seed={25} roses={4} spread={34} size={24} d0={0.35} />
       </g>
     </svg>
+    </div>
   );
 });
